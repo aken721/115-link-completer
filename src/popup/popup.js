@@ -72,17 +72,12 @@
     }
   }
 
-  /** 弹窗里明确告知用户如何开启 chrome://flags 开关（仅 115 专用版需要） */
+  /**
+   * 合并版对 Chrome/Edge 也有效，所以提示始终展示，但文案明确说明只有 115 浏览器需要。
+   * 用户可点「不再提示」收起。
+   */
   function is115Build() {
-    try {
-      return chrome.runtime
-        .getManifest()
-        .content_scripts.some(function (cs) {
-          return (cs.matches || []).indexOf('chrome://transfer-frame/*') !== -1;
-        });
-    } catch (e) {
-      return true;
-    }
+    return true;
   }
 
   function renderFlagNotice(data) {
@@ -106,9 +101,9 @@
       document.getElementById('dismissFlagBtn').style.display = 'none';
     } else {
       notice.classList.remove('ok');
-      notice.querySelector('h2').textContent = '⚠️ 首次使用必读：开启云下载支持';
+      notice.querySelector('h2').textContent = '⚠️ 115 浏览器用户：开启云下载支持';
       document.getElementById('flagStatus').textContent =
-        '尚未检测到云下载窗口已接入，请按下面步骤开启：';
+        '如果你在 115 浏览器的「云下载」窗口使用本插件，请按下面步骤开启；Chrome / Edge 用户可忽略。';
       notice.querySelector('ol').style.display = '';
       notice.querySelector('.flag-hint').style.display = '';
       document.getElementById('openFlagsBtn').style.display = '';

@@ -16,7 +16,11 @@ var INJECT_FILES = [
 
 var OFFSCREEN_URL = 'src/offscreen/offscreen.html';
 
-/** 只给普通网页注入，跳过 chrome:// / chrome-extension:// / about:blank 等 */
+/**
+ * 普通网页用 manifest 静态注入；chrome://transfer-frame/ 这类 WebUI 由后台运行时注入。
+ * 只有 115 浏览器开启了 extensions-on-chrome-urls 开关时，这类注入才会成功；
+ * 失败会被静默忽略，不影响 Chrome/Edge 等浏览器。
+ */
 function isInjectableUrl(url) {
   return (
     /^(https?|ftp|file):\/\//i.test(url || '') ||
@@ -25,12 +29,19 @@ function isInjectableUrl(url) {
   );
 }
 
-function injectIntoTab(tab) {
+function isWebUIUrl(url) {
+  return /^chrome:\/\/(?:transfer-frame|mini_download_frame)\//i.test(url || '');
+}
+
+function injectIntoTab(tab, url) {
   var tabId = typeof tab === 'number' ? tab : tab && tab.id;
   if (!tabId || tabId < 0) return;
   try {
     chrome.scripting.executeScript(
-      { target: { tabId: tabId, allFrames: true }, files: INJECT_FILES },
+      {
+        target: { tabId: tabId, allFrames: !isWebUIUrl(url) },
+        files: INJECT_FILES
+      },
       function () {
         // 消费掉拒绝注入产生的 lastError，避免 Unchecked runtime.lastError 报错
         if (chrome.runtime.lastError) {
@@ -49,7 +60,7 @@ function injectById(tabId) {
   try {
     chrome.tabs.get(tabId, function (tab) {
       if (chrome.runtime.lastError || !tab) return;
-      if (isInjectableUrl(tab.url)) injectIntoTab(tabId);
+      if (isInjectableUrl(tab.url)) injectIntoTab(tabId, tab.url);
     });
   } catch (e) {
     /* noop */
@@ -113,14 +124,17 @@ chrome.commands.onCommand.addListener(async function (command) {
   });
 });
 
-chrome.runtime.onInstalled.addListener(function () {
+function injectAllTabs() {
   chrome.tabs.query({}, function (tabs) {
     if (chrome.runtime.lastError) return;
     tabs.forEach(function (tab) {
-      if (isInjectableUrl(tab.url)) injectIntoTab(tab.id);
+      if (isInjectableUrl(tab.url)) injectIntoTab(tab.id, tab.url);
     });
   });
-});
+}
+
+chrome.runtime.onInstalled.addListener(injectAllTabs);
+chrome.runtime.onStartup.addListener(injectAllTabs);
 
 chrome.tabs.onActivated.addListener(function (info) {
   injectById(info.tabId);
@@ -136,13 +150,13 @@ chrome.windows.onFocusChanged.addListener(function (windowId) {
   chrome.tabs.query({ active: true, windowId: windowId }, function (tabs) {
     if (chrome.runtime.lastError) return;
     if (tabs && tabs[0] && isInjectableUrl(tabs[0].url)) {
-      injectIntoTab(tabs[0].id);
+      injectIntoTab(tabs[0].id, tabs[0].url);
     }
   });
 });
 
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message && message.type === 'PING') {
-    sendResponse({ ok: true, version: '1.4.3' });
+    sendResponse({ ok: true, version: '1.5.1' });
   }
 });

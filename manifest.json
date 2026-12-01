@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "115 链接补全助手",
-  "version": "1.4.3",
+  "version": "1.5.1",
   "description": "粘贴时自动识别并补全磁力 / 电驴(ed2k)链接：裸 Hash 转完整链接、残缺链接修补、混杂文本提取，并适配 115 云下载。",
   "permissions": [
     "storage",
     "scripting",
+    "tabs",
     "clipboardRead",
     "clipboardWrite",
     "offscreen",
@@ -16,6 +17,7 @@
     "chrome://transfer-frame/*",
     "chrome://mini_download_frame/*"
   ],
+
   "commands": {
     "convertClipboard": {
       "suggested_key": {
@@ -30,11 +32,7 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "<all_urls>",
-        "chrome://transfer-frame/*",
-        "chrome://mini_download_frame/*"
-      ],
+      "matches": ["<all_urls>"],
       "js": [
         "src/core/detector.js",
         "src/core/extractor.js",

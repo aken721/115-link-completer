@@ -1,8 +1,7 @@
 """
-把本项目封装成发布包：CRX3 + unpacked 目录 + ZIP。
-用法：
-  python scripts/pack_release.py            # 115 浏览器专用版（含 chrome://transfer-frame 白名单）
-  python scripts/pack_release.py --generic  # 通用 Chromium 版（Chrome/Edge 等，去掉 chrome:// 白名单）
+把本项目封装成单一发布包：CRX3 + unpacked 目录 + ZIP。
+v1.5.1 起为合并版：同一份代码同时支持 115 浏览器与 Chrome/Edge。
+用法：python scripts/pack_release.py
 依赖：cryptography, protobuf
 """
 import hashlib
@@ -11,45 +10,22 @@ import json
 import os
 import shutil
 import struct
-import sys
 import zipfile
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
 
-GENERIC = '--generic' in sys.argv
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-OUT = os.path.join(
-    os.path.dirname(ROOT),
-    '115-link-completer-generic-release' if GENERIC else '115-link-completer-release',
-)
+OUT = os.path.join(os.path.dirname(ROOT), '115-link-completer-release')
 os.makedirs(OUT, exist_ok=True)
 
-name = '115-link-completer' + ('-generic' if GENERIC else '')
+name = '115-link-completer'
 PEM = os.path.join(OUT, name + '.pem')
 
 manifest = json.load(open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8'))
 version = manifest['version']
-
-if GENERIC:
-    # chrome:// 匹配项在标准 Chrome/Edge 中属于非法 scheme（除非开实验开关），通用版去掉
-    pkg_manifest = json.loads(json.dumps(manifest))
-    drop = ('chrome://transfer-frame/*', 'chrome://mini_download_frame/*')
-    pkg_manifest['content_scripts'][0]['matches'] = [
-        m for m in pkg_manifest['content_scripts'][0]['matches'] if m not in drop
-    ]
-    pkg_manifest['host_permissions'] = [
-        m for m in pkg_manifest['host_permissions'] if m not in drop
-    ]
-else:
-    pkg_manifest = manifest
-
-override = {
-    'manifest.json': json.dumps(pkg_manifest, ensure_ascii=False, indent=2).encode('utf-8')
-}
 
 # ---------- protobuf 定义（Chromium crx3.proto） ----------
 fd = descriptor_pb2.FileDescriptorProto()
@@ -95,16 +71,12 @@ try:
         pool.FindMessageTypeByName('crx_file.CrxFileHeader'))
     SignedData = message_factory.GetMessageClass(
         pool.FindMessageTypeByName('crx_file.SignedData'))
-    Proof = message_factory.GetMessageClass(
-        pool.FindMessageTypeByName('crx_file.AsymmetricKeyProof'))
 except AttributeError:
     factory = message_factory.MessageFactory(pool)
     CrxFileHeader = factory.GetPrototype(
         pool.FindMessageTypeByName('crx_file.CrxFileHeader'))
     SignedData = factory.GetPrototype(
         pool.FindMessageTypeByName('crx_file.SignedData'))
-    Proof = factory.GetPrototype(
-        pool.FindMessageTypeByName('crx_file.AsymmetricKeyProof'))
 
 # ---------- 密钥 ----------
 if os.path.exists(PEM):
@@ -136,7 +108,7 @@ header_bytes = header.SerializeToString()
 
 # ---------- 收集发布文件 ----------
 INCLUDE_DIRS = ['src', 'icons']
-INCLUDE_FILES = ['manifest.json', 'README.md']
+INCLUDE_FILES = ['manifest.json', 'README.md', 'README.zh-CN.md', 'LICENSE']
 files = []
 for d in INCLUDE_DIRS:
     for base, _, names in os.walk(os.path.join(ROOT, d)):
@@ -146,29 +118,23 @@ for d in INCLUDE_DIRS:
 for n in INCLUDE_FILES:
     files.append((n, os.path.join(ROOT, n)))
 
-
-def read_payload(rel, full):
-    return override.get(rel) or open(full, 'rb').read()
-
-
 unpacked = os.path.join(OUT, '%s-%s-unpacked' % (name, version))
 if os.path.exists(unpacked):
     shutil.rmtree(unpacked)
 for rel, full in files:
     dst = os.path.join(unpacked, rel)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    with open(dst, 'wb') as f:
-        f.write(read_payload(rel, full))
+    shutil.copyfile(full, dst)
 
 zip_path = os.path.join(OUT, '%s-%s.zip' % (name, version))
 with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
     for rel, full in files:
-        z.writestr(os.path.join('%s-%s' % (name, version), rel), read_payload(rel, full))
+        z.write(full, os.path.join('%s-%s' % (name, version), rel))
 
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
     for rel, full in files:
-        z.writestr(rel, read_payload(rel, full))
+        z.write(full, rel)
 zip_bytes = buf.getvalue()
 
 crx_path = os.path.join(OUT, '%s-%s.crx' % (name, version))
@@ -178,10 +144,10 @@ with open(crx_path, 'wb') as f:
     f.write(header_bytes)
     f.write(zip_bytes)
 
-print('build         :', 'GENERIC' if GENERIC else '115-specific')
-print('version       :', version)
-print('crx id (hex)  :', crx_id.hex())
-print('CRX           :', crx_path, os.path.getsize(crx_path), 'bytes')
-print('unpacked      :', unpacked)
-print('ZIP           :', zip_path, os.path.getsize(zip_path), 'bytes')
-print('private key   :', PEM)
+print('build       : merged (115 Browser + Chromium)')
+print('version     :', version)
+print('crx id (hex):', crx_id.hex())
+print('CRX         :', crx_path, os.path.getsize(crx_path), 'bytes')
+print('unpacked    :', unpacked)
+print('ZIP         :', zip_path, os.path.getsize(zip_path), 'bytes')
+print('private key :', PEM)
