@@ -1,0 +1,11 @@
+{
+  "name": "115-link-completer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "115 浏览器扩展：粘贴时自动补全磁力 / 电驴链接",
+  "scripts": {
+    "test": "node tests/core.test.js",
+    "icons": "node scripts/generate-icons.js",
+    "pack": "python scripts/pack_release.py"
+  }
+}

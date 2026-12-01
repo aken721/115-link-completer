@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "115 链接补全助手",
+  "version": "1.4.3",
+  "description": "粘贴时自动识别并补全磁力 / 电驴(ed2k)链接：裸 Hash 转完整链接、残缺链接修补、混杂文本提取，并适配 115 云下载。",
+  "permissions": [
+    "storage",
+    "scripting",
+    "clipboardRead",
+    "clipboardWrite",
+    "offscreen",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "chrome://transfer-frame/*",
+    "chrome://mini_download_frame/*"
+  ],
+  "commands": {
+    "convertClipboard": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+8"
+      },
+      "description": "把系统剪贴板里的磁力 / 电驴 Hash 转换成完整链接",
+      "global": true
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>",
+        "chrome://transfer-frame/*",
+        "chrome://mini_download_frame/*"
+      ],
+      "js": [
+        "src/core/detector.js",
+        "src/core/extractor.js",
+        "src/core/completer.js",
+        "src/core/adapter-115.js",
+        "src/core/index.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

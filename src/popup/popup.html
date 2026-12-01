@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>115 链接补全助手</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>🔗 115 链接补全助手</h1>
+      <p>粘贴时自动补全磁力 / 电驴链接</p>
+    </header>
+
+    <section class="flag-notice" id="flagNotice">
+      <h2>⚠️ 首次使用必读：开启云下载支持</h2>
+      <p id="flagStatus">尚未检测到云下载窗口已接入，请按下面步骤开启：</p>
+      <ol>
+        <li>点下面的按钮打开设置页（地址：<code>chrome://flags/#extensions-on-chrome-urls</code>）</li>
+        <li>找到 <b>Extensions on chrome:// URLs</b>，设为 <b>Enabled</b></li>
+        <li>点底部 <b>Relaunch</b> 重启浏览器</li>
+        <li>重启后到扩展管理页点本插件的「重新加载」</li>
+      </ol>
+      <div class="flag-actions">
+        <button id="openFlagsBtn">打开 chrome://flags 设置页</button>
+        <button id="dismissFlagBtn" class="secondary">不再提示</button>
+      </div>
+      <p class="flag-hint">不开启也能用：网页粘贴补全、复制时转换、全局快捷键仍然有效。只有 115 浏览器「云下载」那个独立窗口需要此开关。</p>
+    </section>
+
+    <section class="toggles">
+      <label class="row">
+        <span><b>启用插件</b><small>关闭后粘贴完全不拦截</small></span>
+        <input type="checkbox" id="enabled" />
+      </label>
+      <label class="row">
+        <span><b>裸 Hash → 完整链接</b><small>40/32 位 Hash 转成 magnet 链接</small></span>
+        <input type="checkbox" id="bareHashToMagnet" />
+      </label>
+      <label class="row">
+        <span><b>修补残缺电驴链接</b><small>补齐 ed2k 结尾 |/</small></span>
+        <input type="checkbox" id="repairEd2k" />
+      </label>
+      <label class="row">
+        <span><b>修补残缺磁力链接</b><small>重建 magnet:?xt=urn:btih:</small></span>
+        <input type="checkbox" id="repairMagnet" />
+      </label>
+      <label class="row">
+        <span><b>混杂文本提取</b><small>从文字中提取链接并替换整段</small></span>
+        <input type="checkbox" id="extractMixedText" />
+      </label>
+      <label class="row">
+        <span><b>复制时转换</b><small>复制网页上的 Hash 时就改写剪贴板，任何窗口粘贴都有效</small></span>
+        <input type="checkbox" id="convertOnCopy" />
+      </label>
+      <label class="row">
+        <span><b>115 适配</b><small>规范化为 115 云下载格式</small></span>
+        <input type="checkbox" id="adapter115" />
+      </label>
+      <label class="row">
+        <span><b>补全提示</b><small>补全后右下角短暂提示</small></span>
+        <input type="checkbox" id="showToast" />
+      </label>
+      <label class="row column">
+        <span><b>115 专用前缀</b><small>留空则使用标准链接前缀；填写后自动加在开头且不重复添加</small></span>
+        <input type="text" id="prefix115" placeholder="例如：115://" />
+      </label>
+      <label class="row">
+        <span><b>诊断日志</b><small>记录最近一次粘贴，便于排查未补全原因</small></span>
+        <input type="checkbox" id="debug" />
+      </label>
+    </section>
+
+    <section class="tester">
+      <h2>现场测试</h2>
+      <textarea id="testInput" rows="3" placeholder="粘贴一段文本试试，例如 40 位 Hash 或残缺的 ed2k 链接"></textarea>
+      <button id="testBtn">测试补全</button>
+      <button id="clipboardBtn" class="secondary">把剪贴板转成链接（兜底）</button>
+      <pre id="testOutput"></pre>
+    </section>
+
+    <section class="diagnostic">
+      <h2>最近一次粘贴诊断</h2>
+      <pre id="debugOutput">暂无记录（请在页面上粘贴一次）</pre>
+    </section>
+
+    <footer>设置自动保存 · 全局快捷键 Ctrl+Shift+8 · 版本 1.4.3</footer>
+
+    <!-- 核心模块与页面共用 -->
+    <script src="../core/detector.js"></script>
+    <script src="../core/extractor.js"></script>
+    <script src="../core/completer.js"></script>
+    <script src="../core/adapter-115.js"></script>
+    <script src="../core/index.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
