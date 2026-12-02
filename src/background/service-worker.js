@@ -1,9 +1,9 @@
 /**
  * 后台 Service Worker：
  * 1) 对新建/激活/加载完成的标签页主动注入内容脚本（覆盖 window.open 弹出的云下载窗口）
- * 2) 全局快捷键 Ctrl+Shift+8：通过 offscreen 文档转换系统剪贴板
- * 3) PING 测试
+ * 2) PING 测试
  * 内容脚本内有 __linkCompleterInjected 守卫，重复注入不会产生重复监听。
+ * （全局快捷键已移除：系统级热键 + 剪贴板读写曾引起卡死，兜底转换改用插件弹窗按钮）
  */
 var INJECT_FILES = [
   'src/core/detector.js',
@@ -13,8 +13,6 @@ var INJECT_FILES = [
   'src/core/index.js',
   'src/content/content.js'
 ];
-
-var OFFSCREEN_URL = 'src/offscreen/offscreen.html';
 
 /**
  * 普通网页用 manifest 静态注入；chrome://transfer-frame/ 这类 WebUI 由后台运行时注入。
@@ -66,63 +64,6 @@ function injectById(tabId) {
     /* noop */
   }
 }
-
-async function ensureOffscreen() {
-  if (!chrome.offscreen) {
-    throw new Error('当前浏览器不支持 offscreen，请改用插件弹窗的兜底按钮');
-  }
-  if (chrome.offscreen.hasDocument && (await chrome.offscreen.hasDocument())) {
-    return;
-  }
-  await chrome.offscreen.createDocument({
-    url: OFFSCREEN_URL,
-    reasons: ['CLIPBOARD'],
-    justification: '读取并改写系统剪贴板，把磁力 / 电驴 Hash 补全为完整链接'
-  });
-}
-
-function notify(title, message) {
-  try {
-    chrome.notifications.create('lc-clipboard-result', {
-      type: 'basic',
-      iconUrl: 'icons/icon48.png',
-      title: title,
-      message: message
-    });
-  } catch (e) {
-    /* noop */
-  }
-}
-
-chrome.commands.onCommand.addListener(async function (command) {
-  if (command !== 'convertClipboard') return;
-
-  try {
-    await ensureOffscreen();
-  } catch (e) {
-    notify('链接补全失败', e.message || String(e));
-    return;
-  }
-
-  chrome.runtime.sendMessage({ type: 'CONVERT_CLIPBOARD' }, function (response) {
-    if (chrome.runtime.lastError) {
-      // 没有接收者等情况，静默处理
-      return;
-    }
-    if (!response || !response.ok) {
-      notify('链接补全失败', (response && response.error) || '未知错误');
-      return;
-    }
-    if (!response.changed) {
-      notify('无需转换', '剪贴板内容已是完整链接或不符合特征码');
-      return;
-    }
-    notify(
-      '已转换剪贴板',
-      (response.text || '').slice(0, 120) + '\n现在直接粘贴即可。'
-    );
-  });
-});
 
 function injectAllTabs() {
   chrome.tabs.query({}, function (tabs) {

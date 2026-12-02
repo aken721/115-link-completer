@@ -28,7 +28,6 @@ Additional capabilities:
 
 - Paste interception across frames, Shadow DOM and `about:blank` frames
 - Copy-time conversion: rewrites the system clipboard when copying a hash from a web page
-- Global shortcut `Ctrl+Shift+8`: converts the system clipboard even when the browser is not focused
 - Popup with per-rule switches, clipboard fallback button and diagnostic panel
 - Configurable 115-specific prefix
 
@@ -52,9 +51,9 @@ You can also run the included `enable-chrome-urls-flag.bat` helper, which asks y
 
 > Chrome/Edge users do **not** need this flag. The extension popup shows the instructions only as a conditional reminder, and detects when the Cloud Download window is actually connected.
 
-## Why `Ctrl+Shift+8`?
+## Why no global shortcut?
 
-Chromium forbids `Ctrl+Alt` combinations (AltGr conflict), and truly global extension shortcuts are limited to `Ctrl+Shift+0..9`. If it conflicts with local software, remap it at `chrome://extensions/shortcuts`.
+Older versions registered a global (system-wide) hotkey for clipboard conversion. Global shortcuts are implemented as OS-level keyboard hooks / registered hotkeys, and combined with synchronous system clipboard reads they could stall input and hang the browser, which in turn can trigger Windows Restart Manager to restart blocked applications. The feature has therefore been removed: use the popup's **Convert clipboard (fallback)** button instead, or rely on paste interception and copy-time conversion.
 
 ## Troubleshooting
 
@@ -77,9 +76,8 @@ Open the popup and check **Recent paste diagnostic**:
 │   │   ├── adapter-115.js           # 115 normalization + optional prefix
 │   │   └── index.js                 # processText() entry point
 │   ├── content/content.js           # paste/copy interception and insertion
-│   ├── background/service-worker.js # proactive + runtime WebUI injection, global shortcut
-│   ├── offscreen/                   # background clipboard access
-│   └── popup/                       # settings, test box, diagnostics
+│   ├── background/service-worker.js # proactive + runtime WebUI injection
+│   └── popup/                       # settings, test box, diagnostics, clipboard fallback
 ├── scripts/
 │   ├── generate-icons.js            # zero-dependency PNG generator
 │   ├── pack_release.py              # builds CRX3 + ZIP + unpacked folder

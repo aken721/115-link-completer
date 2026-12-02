@@ -8,9 +8,7 @@
     "scripting",
     "tabs",
     "clipboardRead",
-    "clipboardWrite",
-    "offscreen",
-    "notifications"
+    "clipboardWrite"
   ],
   "host_permissions": [
     "<all_urls>",
@@ -18,15 +16,6 @@
     "chrome://mini_download_frame/*"
   ],
 
-  "commands": {
-    "convertClipboard": {
-      "suggested_key": {
-        "default": "Ctrl+Shift+8"
-      },
-      "description": "把系统剪贴板里的磁力 / 电驴 Hash 转换成完整链接",
-      "global": true
-    }
-  },
   "background": {
     "service_worker": "src/background/service-worker.js"
   },

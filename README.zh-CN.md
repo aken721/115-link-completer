@@ -28,7 +28,6 @@
 
 - 在所有框架中拦截粘贴，包括 Shadow DOM 和 `about:blank` 框架
 - 复制时转换：从网页复制 Hash 时改写系统剪贴板
-- 全局快捷键 `Ctrl+Shift+8`：浏览器无焦点时也能转换系统剪贴板
 - 弹窗提供逐条规则开关、剪贴板兜底按钮和诊断面板
 - 可配置 115 专用前缀
 
@@ -52,9 +51,9 @@
 
 > Chrome / Edge 用户**不需要**这个开关。插件弹窗里的提示只是条件提醒，并且检测到云下载窗口真正接入后会自动显示"已接入"。
 
-## 为什么是 `Ctrl+Shift+8`？
+## 为什么没有全局快捷键？
 
-Chromium 禁止 `Ctrl+Alt` 组合（与 AltGr 冲突），真正全局的扩展快捷键只能是 `Ctrl+Shift+0..9`。如与本机软件冲突，可到 `chrome://extensions/shortcuts` 改绑。
+旧版本曾注册一个全局（系统级）快捷键来转换剪贴板。全局快捷键在系统层面以键盘钩子 / 注册热键实现，再加上同步读取系统剪贴板，可能阻塞输入、卡死浏览器，进而触发 Windows Restart Manager 批量重启被阻塞的应用。因此该功能已移除：请改用插件弹窗里的「把剪贴板转成链接（兜底）」按钮，或直接依赖粘贴补全与复制时转换。
 
 ## 排查"粘贴后没补全"
 
@@ -77,9 +76,8 @@ Chromium 禁止 `Ctrl+Alt` 组合（与 AltGr 冲突），真正全局的扩展�
 │   │   ├── adapter-115.js           # 115 规范化 + 可选前缀
 │   │   └── index.js                 # processText() 入口
 │   ├── content/content.js           # 粘贴/复制拦截与文本插入
-│   ├── background/service-worker.js # 主动注入 + WebUI 运行时注入 + 全局快捷键
-│   ├── offscreen/                   # 后台读写系统剪贴板
-│   └── popup/                       # 设置、测试、诊断
+│   ├── background/service-worker.js # 主动注入 + WebUI 运行时注入
+│   └── popup/                       # 设置、测试、诊断、剪贴板兜底
 ├── scripts/
 │   ├── generate-icons.js            # 零依赖图标生成器
 │   ├── pack_release.py              # 生成 CRX3 + ZIP + unpacked 目录
