@@ -1,34 +1,51 @@
 {
   "manifest_version": 3,
   "name": "115 链接补全助手",
-  "version": "1.5.1",
-  "description": "粘贴时自动识别并补全磁力 / 电驴(ed2k)链接：裸 Hash 转完整链接、残缺链接修补、混杂文本提取，并适配 115 云下载。",
+  "version": "1.6.1",
+  "description": "粘贴时自动补全磁力 / 电驴链接，支持 115 云下载；并在网页视频播放器左上角提供一键复制视频地址（m3u8 / mp4 等）功能。",
   "permissions": [
     "storage",
     "scripting",
     "tabs",
     "clipboardRead",
-    "clipboardWrite"
+    "clipboardWrite",
+    "webRequest"
   ],
   "host_permissions": [
     "<all_urls>",
     "chrome://transfer-frame/*",
     "chrome://mini_download_frame/*"
   ],
-
   "background": {
     "service_worker": "src/background/service-worker.js"
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/content/video-page-hook.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
       "js": [
         "src/core/detector.js",
         "src/core/extractor.js",
         "src/core/completer.js",
         "src/core/adapter-115.js",
+        "src/core/video-sniffer.js",
         "src/core/index.js",
-        "src/content/content.js"
+        "src/content/content.js",
+        "src/content/video-overlay.js"
       ],
       "run_at": "document_start",
       "all_frames": true,

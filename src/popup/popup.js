@@ -10,6 +10,7 @@
     'repairMagnet',
     'extractMixedText',
     'convertOnCopy',
+    'videoSniffer',
     'adapter115',
     'showToast',
     'debug'
@@ -167,6 +168,109 @@
       });
   });
 
+
+  function copyToClipboard(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(
+          function () {
+            return true;
+          },
+          function () {
+            return fallbackCopy(text);
+          }
+        );
+      }
+    } catch (e) {
+      /* noop */
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function renderVideoCandidates(candidates) {
+    var box = document.getElementById('videoList');
+    if (!box) return;
+    box.textContent = '';
+    if (!candidates || !candidates.length) {
+      box.textContent = '暂无记录（刷新页面并播放视频后再点刷新）';
+      return;
+    }
+    candidates.forEach(function (item) {
+      if (!item || !item.url) return;
+      var row = document.createElement('div');
+      row.className = 'video-item';
+
+      var kind = document.createElement('span');
+      kind.className = 'video-kind';
+      kind.textContent = item.kind || 'video';
+
+      var url = document.createElement('span');
+      url.className = 'video-url';
+      url.textContent = item.url;
+      url.title = item.url;
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '复制';
+      btn.addEventListener('click', function () {
+        copyToClipboard(item.url).then(function (ok) {
+          btn.textContent = ok ? '已复制' : '失败';
+          setTimeout(function () {
+            btn.textContent = '复制';
+          }, 1500);
+        });
+      });
+
+      row.appendChild(kind);
+      row.appendChild(url);
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }
+
+  function loadVideoCandidates() {
+    var box = document.getElementById('videoList');
+    if (!box) return;
+    box.textContent = '查询中…';
+    try {
+      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        if (chrome.runtime.lastError || !tabs || !tabs[0]) {
+          box.textContent = '无法获取当前标签页';
+          return;
+        }
+        chrome.runtime.sendMessage(
+          { type: 'VIDEO_SNIFFER_GET', tabId: tabs[0].id },
+          function (resp) {
+            if (chrome.runtime.lastError || !resp || !resp.ok) {
+              box.textContent = '暂无记录（扩展刚更新后请刷新页面并播放视频）';
+              return;
+            }
+            renderVideoCandidates(resp.candidates || []);
+          }
+        );
+      });
+    } catch (e) {
+      box.textContent = '查询失败：' + (e && e.message ? e.message : e);
+    }
+  }
+
+  document.getElementById('refreshVideoBtn').addEventListener('click', loadVideoCandidates);
+
   try {
     chrome.storage.local.get(KEY, function (data) {
       if (data && data[KEY]) {
@@ -179,6 +283,7 @@
   }
   render();
   loadDebug();
+  loadVideoCandidates();
 
   try {
     chrome.storage.onChanged.addListener(function (changes, area) {

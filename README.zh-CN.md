@@ -30,6 +30,8 @@
 - 复制时转换：从网页复制 Hash 时改写系统剪贴板
 - 弹窗提供逐条规则开关、剪贴板兜底按钮和诊断面板
 - 可配置 115 专用前缀
+- 视频地址嗅探：网页 `<video>` 播放器左上角显示「🔗 复制视频链接」按钮，点击把播放地址（优先 m3u8 / mpd，其次 mp4 等）复制到剪贴板
+- 弹窗可查看当前标签页嗅探到的视频地址列表并单独复制
 
 ## 安装（一个包通用于所有浏览器）
 
@@ -50,6 +52,18 @@
 也可运行包内 `enable-chrome-urls-flag.bat`，它会提示你关闭浏览器并自动写入开关。
 
 > Chrome / Edge 用户**不需要**这个开关。插件弹窗里的提示只是条件提醒，并且检测到云下载窗口真正接入后会自动显示"已接入"。
+
+## 视频地址嗅探（v1.6.1）
+
+网页播放视频时，扩展会在每个可见的 `<video>` 播放器左上角叠加一个「🔗 复制视频链接」按钮，点击后把播放地址写入剪贴板：
+
+- 嗅探来源：页面主世界的 `fetch` / `XMLHttpRequest` 钩子、Performance 资源列表、`<video>` / `<source>` 自身地址，以及后台 `webRequest` 只读观察到的网络请求（覆盖 hls.js 等 MSE 播放器的 `blob:` 播放场景）
+- 选中优先级：`<video>` 当前地址（非 blob）> HLS（`.m3u8`）> DASH（`.mpd`）> mp4 / webm / flv / mkv > ts / m4s 分片；同类取最新
+- `blob:` 地址会自动回溯到真实 `m3u8` / `mp4` 地址
+- 按钮位于独立 Shadow DOM 与 Popover 顶层，不受页面样式影响，视频全屏时仍可显示
+- 弹窗里有「视频地址嗅探」开关；下方「当前标签页嗅探到的视频地址」可查看并复制嗅探结果
+- 更新或重新加载扩展后，请刷新已经打开的页面再播放视频
+- 新增 `webRequest` 权限，仅用于只读观察视频请求，不拦截、不修改任何请求
 
 ## 为什么没有全局快捷键？
 
@@ -74,8 +88,12 @@
 │   │   ├── extractor.js             # 混杂文本提取
 │   │   ├── completer.js             # 补全规则
 │   │   ├── adapter-115.js           # 115 规范化 + 可选前缀
+│   │   ├── video-sniffer.js         # 视频地址识别与优先级打分
 │   │   └── index.js                 # processText() 入口
-│   ├── content/content.js           # 粘贴/复制拦截与文本插入
+│   ├── content/
+│   │   ├── content.js               # 粘贴/复制拦截与文本插入
+│   │   ├── video-page-hook.js       # 页面主世界 fetch/XHR 视频地址钩子
+│   │   └── video-overlay.js         # 播放器左上角复制按钮与候选收集
 │   ├── background/service-worker.js # 主动注入 + WebUI 运行时注入
 │   └── popup/                       # 设置、测试、诊断、剪贴板兜底
 ├── scripts/
@@ -83,13 +101,15 @@
 │   ├── pack_release.py              # 生成 CRX3 + ZIP + unpacked 目录
 │   └── enable_chrome_urls_flag.py   # 115 浏览器开关辅助脚本
 ├── icons/
-└── tests/core.test.js               # 零依赖单元测试
+└── tests/
+    ├── core.test.js                 # 链接补全单元测试
+    └── video-sniffer.test.js        # 视频嗅探规则单元测试
 ```
 
 ## 开发
 
 ```bash
-npm test      # 运行核心单元测试
+npm test      # 运行核心与视频嗅探单元测试
 npm run icons # 重新生成图标
 npm run pack  # 生成单一合并发布包
 ```

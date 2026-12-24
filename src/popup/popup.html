@@ -9,7 +9,7 @@
   <body>
     <header>
       <h1>🔗 115 链接补全助手</h1>
-      <p>粘贴时自动补全磁力 / 电驴链接</p>
+      <p>粘贴补全磁力 / 电驴链接 · 视频地址一键复制</p>
     </header>
 
     <section class="flag-notice" id="flagNotice">
@@ -54,6 +54,10 @@
         <input type="checkbox" id="convertOnCopy" />
       </label>
       <label class="row">
+        <span><b>视频地址嗅探</b><small>网页视频左上角显示「复制视频链接」按钮，支持 m3u8 / mp4 等</small></span>
+        <input type="checkbox" id="videoSniffer" />
+      </label>
+      <label class="row">
         <span><b>115 适配</b><small>规范化为 115 云下载格式</small></span>
         <input type="checkbox" id="adapter115" />
       </label>
@@ -79,12 +83,18 @@
       <pre id="testOutput"></pre>
     </section>
 
+    <section class="video-sniffer">
+      <h2>当前标签页嗅探到的视频地址</h2>
+      <button id="refreshVideoBtn" class="secondary">刷新列表</button>
+      <div id="videoList" class="video-list">暂无记录（打开视频页面播放后点刷新）</div>
+    </section>
+
     <section class="diagnostic">
       <h2>最近一次粘贴诊断</h2>
       <pre id="debugOutput">暂无记录（请在页面上粘贴一次）</pre>
     </section>
 
-    <footer>设置自动保存 · 版本 1.5.1</footer>
+    <footer>设置自动保存 · 版本 1.6.0</footer>
 
     <!-- 核心模块与页面共用 -->
     <script src="../core/detector.js"></script>

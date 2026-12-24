@@ -21,6 +21,7 @@
     showToast: true,
     debug: true,
     convertOnCopy: true,
+    videoSniffer: true,
     hideFlagNotice: false
   };
 

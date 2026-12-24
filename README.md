@@ -30,6 +30,8 @@ Additional capabilities:
 - Copy-time conversion: rewrites the system clipboard when copying a hash from a web page
 - Popup with per-rule switches, clipboard fallback button and diagnostic panel
 - Configurable 115-specific prefix
+- Video URL sniffing: a “Copy video link” button at the top-left of every playing `<video>` copies the playing URL (prefers m3u8 / mpd, then mp4 etc.) to the clipboard
+- The popup lists sniffed video URLs for the current tab with one-click copy
 
 ## Installation (one package for all browsers)
 
@@ -50,6 +52,18 @@ The 115 Browser "Transfer Manager / Cloud Download" window is a WebUI page at `c
 You can also run the included `enable-chrome-urls-flag.bat` helper, which asks you to close the browser and writes the flag automatically.
 
 > Chrome/Edge users do **not** need this flag. The extension popup shows the instructions only as a conditional reminder, and detects when the Cloud Download window is actually connected.
+
+## Video URL sniffing (v1.6.1)
+
+When a page plays a video, the extension overlays a “🔗 Copy video link” button at the top-left corner of every visible `<video>` player. Clicking it copies the playback URL to the clipboard:
+
+- Sources: MAIN-world `fetch` / `XMLHttpRequest` hooks, performance resource entries, `<video>` / `<source>` attributes, and read-only `webRequest` observation in the background (covers `blob:` streams from hls.js / MSE players)
+- Selection priority: `<video>` current source (non-blob) > HLS (`.m3u8`) > DASH (`.mpd`) > mp4 / webm / flv / mkv > ts / m4s segments; newest first within the same kind
+- `blob:` URLs are resolved back to the real `m3u8` / `mp4` request URL
+- The button lives in an isolated Shadow DOM popover layer, so page CSS cannot break it and it stays visible in fullscreen
+- The popup has a “Video URL sniffing” toggle and a list of sniffed URLs for the current tab
+- After updating or reloading the extension, refresh open pages before playing a video
+- Adds the `webRequest` permission, used only to observe video requests read-only (never blocks or modifies them)
 
 ## Why no global shortcut?
 
@@ -74,8 +88,12 @@ Open the popup and check **Recent paste diagnostic**:
 │   │   ├── extractor.js             # link extraction from mixed text
 │   │   ├── completer.js             # completion rules
 │   │   ├── adapter-115.js           # 115 normalization + optional prefix
+│   │   ├── video-sniffer.js         # video URL detection & ranking
 │   │   └── index.js                 # processText() entry point
-│   ├── content/content.js           # paste/copy interception and insertion
+│   ├── content/
+│   │   ├── content.js               # paste/copy interception and insertion
+│   │   ├── video-page-hook.js       # MAIN-world fetch/XHR video URL hook
+│   │   └── video-overlay.js         # player top-left copy button & candidate collection
 │   ├── background/service-worker.js # proactive + runtime WebUI injection
 │   └── popup/                       # settings, test box, diagnostics, clipboard fallback
 ├── scripts/
@@ -83,13 +101,15 @@ Open the popup and check **Recent paste diagnostic**:
 │   ├── pack_release.py              # builds CRX3 + ZIP + unpacked folder
 │   └── enable_chrome_urls_flag.py   # optional flag helper for 115 Browser
 ├── icons/
-└── tests/core.test.js               # zero-dependency unit tests
+├── tests/
+│   ├── core.test.js                 # link completion unit tests
+│   └── video-sniffer.test.js        # video sniffing rule unit tests
 ```
 
 ## Development
 
 ```bash
-npm test      # run core unit tests
+npm test      # run core and video sniffer unit tests
 npm run icons # regenerate icons
 npm run pack  # build the single merged release package
 ```

@@ -1,10 +1,10 @@
 {
   "name": "115-link-completer",
-  "version": "1.0.0",
+  "version": "1.6.1",
   "private": true,
-  "description": "115 浏览器扩展：粘贴时自动补全磁力 / 电驴链接",
+  "description": "115 浏览器扩展：粘贴时自动补全磁力 / 电驴链接，支持视频地址嗅探与一键复制",
   "scripts": {
-    "test": "node tests/core.test.js",
+    "test": "node tests/core.test.js && node tests/video-sniffer.test.js",
     "icons": "node scripts/generate-icons.js",
     "pack": "python scripts/pack_release.py"
   }
